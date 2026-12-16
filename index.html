@@ -1,0 +1,851 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="description" content="An interactive pony height comparison chart.">
+  <title>Pony Height Chart</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202124;
+      --muted: #6b7280;
+      --line: #e8eaed;
+      --line-strong: #aeb4bd;
+      --accent: #5b6bd5;
+      --accent-soft: #eef0ff;
+      --panel: #ffffff;
+      --page: #ffffff;
+      --shadow: 0 8px 28px rgba(20, 25, 40, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-width: 320px; background: var(--page); }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button, select, input { font: inherit; }
+
+    .page-shell {
+      width: min(1500px, 100%);
+      margin: 0 auto;
+      padding: 28px clamp(14px, 3vw, 34px) 36px;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 3vw, 2.15rem);
+      line-height: 1.15;
+      letter-spacing: -0.04em;
+      font-weight: 750;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.94rem;
+      line-height: 1.5;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(190px, 1fr) auto;
+      gap: 18px 24px;
+      align-items: end;
+      padding: 18px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    .control-label {
+      display: block;
+      margin: 0 0 8px;
+      color: #525866;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.045em;
+      text-transform: uppercase;
+    }
+
+    .type-switch {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-height: 44px;
+      padding: 4px;
+      border: 1px solid #d7dae0;
+      border-radius: 12px;
+      background: #f5f6f8;
+    }
+
+    .type-button {
+      flex: 1 1 auto;
+      min-height: 34px;
+      padding: 0 11px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #555b66;
+      font-size: 0.86rem;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .type-button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(20, 25, 40, 0.12);
+    }
+
+    .pony-select:focus-visible,
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid rgba(91, 107, 213, 0.25);
+      outline-offset: 2px;
+    }
+
+    .unit-control { justify-self: end; }
+
+    .unit-switch {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px;
+      min-height: 44px;
+      border: 1px solid #d7dae0;
+      border-radius: 12px;
+      background: #f5f6f8;
+      gap: 3px;
+    }
+
+    .unit-button {
+      min-width: 94px;
+      min-height: 34px;
+      padding: 0 14px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: #555b66;
+      font-size: 0.9rem;
+      font-weight: 650;
+      cursor: pointer;
+    }
+
+    .unit-button[aria-pressed="true"] {
+      background: #fff;
+      color: var(--accent);
+      box-shadow: 0 1px 4px rgba(20, 25, 40, 0.12);
+    }
+
+    .size-control {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: minmax(120px, 170px) minmax(120px, 1fr) auto auto;
+      gap: 14px;
+      align-items: center;
+      padding-top: 15px;
+      border-top: 1px solid #eff0f2;
+    }
+
+    .size-title { min-width: 0; }
+    .size-title .control-label { margin-bottom: 4px; }
+
+    .height-output {
+      color: var(--ink);
+      font-size: 1rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .height-slider {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .secondary-button {
+      min-height: 40px;
+      padding: 0 13px;
+      border: 1px solid #d7dae0;
+      border-radius: 9px;
+      background: #fff;
+      color: #454b56;
+      font-size: 0.86rem;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .secondary-button:hover { background: #f8f9fb; }
+
+    .chart-card {
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: #fff;
+      box-shadow: var(--shadow);
+    }
+
+    .chart-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 16px 18px;
+      border-bottom: 1px solid #eff0f2;
+    }
+
+    .chart-heading h2 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 750;
+    }
+
+    .chart-hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: right;
+    }
+
+    .chart-viewport {
+      width: 100%;
+      overflow: auto;
+      overscroll-behavior: contain;
+      background: #fff;
+      scrollbar-color: #c8ccd3 #f5f6f8;
+      scrollbar-width: thin;
+    }
+
+    .chart-canvas {
+      position: relative;
+      min-width: 100%;
+      background: #fff;
+      isolation: isolate;
+    }
+
+    .chart-svg {
+      position: absolute;
+      inset: 0;
+      display: block;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .grid-minor { stroke: #eef0f3; stroke-width: 1; }
+    .grid-major { stroke: #dfe3e8; stroke-width: 1.15; }
+    .axis-line { stroke: #747b86; stroke-width: 1.6; }
+    .axis-tick { stroke: #9097a2; stroke-width: 1.2; }
+    .axis-label {
+      fill: #737b87;
+      font-size: 11px;
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    }
+    .axis-title {
+      fill: #565d68;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+      letter-spacing: 0.025em;
+    }
+
+    .sprites-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .pony-marker {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: max-content;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .pony-marker.active {
+      z-index: 5;
+      pointer-events: auto;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .pony-marker.active:active { cursor: grabbing; }
+
+    .pony-marker img {
+      display: block;
+      max-width: none;
+      object-fit: fill;
+      user-select: none;
+      -webkit-user-drag: none;
+      pointer-events: none;
+    }
+
+    .pony-name {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      min-width: max-content;
+      padding: 5px 8px;
+      border: 1px solid #e5e7eb;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.96);
+      color: #3c424c;
+      font-size: 0.72rem;
+      line-height: 1.15;
+      font-weight: 700;
+      box-shadow: 0 2px 7px rgba(20, 25, 40, 0.06);
+      pointer-events: none;
+    }
+
+    .pony-name small {
+      color: #737b87;
+      font-size: 0.67rem;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pony-marker.active .pony-name {
+      border-color: #b9c0ff;
+      background: #f5f6ff;
+      color: #4655bc;
+    }
+
+    .missing-silhouette[hidden],
+    img[hidden] { display: none !important; }
+
+    .missing-silhouette {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 76px;
+      border: 1px dashed #b9bec8;
+      border-radius: 7px 7px 2px 2px;
+      background: repeating-linear-gradient(135deg, #fafbfc, #fafbfc 8px, #f1f3f6 8px, #f1f3f6 16px);
+      color: #727987;
+      font-size: 0.68rem;
+      line-height: 1.3;
+      text-align: center;
+      padding: 8px;
+      pointer-events: none;
+    }
+
+    .chart-footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px 20px;
+      padding: 13px 18px;
+      border-top: 1px solid #eff0f2;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .legend-item { display: inline-flex; align-items: center; gap: 7px; }
+    .legend-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+    .legend-dot.reference { background: #9299a5; }
+
+    .help-text {
+      margin: 15px 2px 0;
+      color: #6b7280;
+      font-size: 0.82rem;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 640px) {
+      .page-shell { padding: 20px 12px 28px; }
+      .page-header { margin-bottom: 16px; }
+      .toolbar { grid-template-columns: minmax(0, 1fr) auto; gap: 14px 10px; padding: 13px; }
+      .unit-control { justify-self: end; }
+      .unit-button { min-width: 72px; padding: 0 9px; font-size: 0.82rem; }
+      .size-control {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px 12px;
+      }
+      .size-title { grid-column: 1; }
+      .height-output { grid-column: 2; grid-row: 1; }
+      .height-slider { grid-column: 1 / -1; grid-row: 2; }
+      .secondary-button { grid-column: 1 / -1; width: 100%; }
+      .chart-heading { align-items: flex-start; flex-direction: column; gap: 5px; padding: 13px 14px; }
+      .chart-hint { text-align: left; }
+      .chart-footer { padding: 12px 14px; }
+    }
+
+    @media (max-width: 390px) {
+      .page-header { flex-direction: column; }
+      .toolbar { grid-template-columns: minmax(0, 1fr); }
+      .unit-control { justify-self: start; }
+      .size-control { grid-template-columns: minmax(0, 1fr) auto; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page-shell">
+    <header class="page-header">
+      <div>
+        <h1>Pony Height Chart</h1>
+        <p class="subtitle">Compare pony heights, then move and resize your own silhouette.</p>
+      </div>
+    </header>
+
+    <section class="toolbar" aria-label="Chart controls">
+      <div class="type-control">
+        <span class="control-label">Select a silhouette</span>
+        <div class="type-switch" id="typeSwitch" role="group" aria-label="Select pony type">
+          <button class="type-button" type="button" data-type="changeling" aria-pressed="true">Changeling</button>
+          <button class="type-button" type="button" data-type="mare" aria-pressed="false">Mare</button>
+          <button class="type-button" type="button" data-type="stallion" aria-pressed="false">Stallion</button>
+          <button class="type-button" type="button" data-type="foal" aria-pressed="false">Foal</button>
+        </div>
+      </div>
+
+      <div class="unit-control">
+        <span class="control-label">Measurement units</span>
+        <div class="unit-switch" role="group" aria-label="Measurement units">
+          <button class="unit-button" id="metricButton" type="button" aria-pressed="true">Metric</button>
+          <button class="unit-button" id="imperialButton" type="button" aria-pressed="false">Imperial</button>
+        </div>
+      </div>
+
+      <div class="size-control">
+        <div class="size-title">
+          <label class="control-label" for="heightSlider">Selected pony height</label>
+          <output class="height-output" id="heightOutput" for="heightSlider">1.50 m</output>
+        </div>
+        <input class="height-slider" id="heightSlider" type="range" min="0.30" max="3.00" step="0.001" value="1.50">
+        <button class="secondary-button" id="resetHeightButton" type="button">Reset height</button>
+        <button class="secondary-button" id="resetPositionButton" type="button">Reset position</button>
+      </div>
+    </section>
+
+    <section class="chart-card" aria-label="Pony height comparison chart">
+      <div class="chart-heading">
+        <h2>Height comparison</h2>
+        <p class="chart-hint">Drag the selected silhouette with your mouse or finger. Swipe the chart to move across it.</p>
+      </div>
+      <div class="chart-viewport" id="chartViewport" tabindex="0" aria-label="Scrollable height chart">
+        <div class="chart-canvas" id="chartCanvas">
+          <svg class="chart-svg" id="chartSvg" aria-hidden="true"></svg>
+          <div class="sprites-layer" id="spritesLayer"></div>
+        </div>
+      </div>
+      <div class="chart-footer">
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot"></span> Selected silhouette</span>
+          <span class="legend-item"><span class="legend-dot reference"></span> Fixed-height references</span>
+        </div>
+        <span id="positionOutput">Position: X 0.70 m, Y 0.00 m</span>
+      </div>
+    </section>
+
+    <p class="help-text" id="changelingNote">Changelings have no preset height. The 1.50 m starting value is an editable comparison value, not a fixed changeling measurement. The reference silhouettes stay at their listed heights.</p>
+  </main>
+
+  <script>
+    "use strict";
+
+    // All heights are stored internally in meters. The displayed values are rounded to at most two decimals.
+    const EDITABLE_TYPES = {
+      changeling: { label: "Changeling", image: "changeling.png", defaultHeight: 1.50 },
+      mare: { label: "Mare", image: "mare.png", defaultHeight: 1.31400252 },
+      stallion: { label: "Stallion", image: "stallion.png", defaultHeight: 1.6856396 },
+      foal: { label: "Foal", image: "foal.png", defaultHeight: 0.800146787 }
+    };
+
+    // Fixed comparison figures. Their X positions are chart layout positions, not measurements of pony width.
+    const REFERENCES = [
+      { name: "Twilight", image: "twilight.png", height: 1.5197985, x: 2.00 },
+      { name: "Stallion", image: "stallion.png", height: 1.6856396, x: 3.20 },
+      { name: "Luna", image: "luna.png", height: 1.97072773, x: 4.40 },
+      { name: "Celestia", image: "celestia.png", height: 2.27134721314, x: 5.60 },
+      { name: "Foal", image: "foal.png", height: 0.800146787, x: 6.80 },
+      { name: "Mare", image: "mare.png", height: 1.31400252, x: 8.00 }
+    ];
+
+    const WORLD_WIDTH = 9.10;
+    const WORLD_HEIGHT = 3.20;
+    const LEFT_MARGIN = 56;
+    const RIGHT_MARGIN = 24;
+    const TOP_MARGIN = 34;
+    const BOTTOM_MARGIN = 48;
+    const MIN_HEIGHT = 0.30;
+    const MAX_HEIGHT = 3.00;
+
+    const elements = {
+      typeSwitch: document.getElementById("typeSwitch"),
+      metricButton: document.getElementById("metricButton"),
+      imperialButton: document.getElementById("imperialButton"),
+      heightSlider: document.getElementById("heightSlider"),
+      heightOutput: document.getElementById("heightOutput"),
+      resetHeight: document.getElementById("resetHeightButton"),
+      resetPosition: document.getElementById("resetPositionButton"),
+      viewport: document.getElementById("chartViewport"),
+      canvas: document.getElementById("chartCanvas"),
+      svg: document.getElementById("chartSvg"),
+      sprites: document.getElementById("spritesLayer"),
+      positionOutput: document.getElementById("positionOutput"),
+      changelingNote: document.getElementById("changelingNote")
+    };
+
+    const state = {
+      type: "changeling",
+      unit: "metric",
+      height: EDITABLE_TYPES.changeling.defaultHeight,
+      x: 0.70,
+      bottom: 0,
+      ppm: 120,
+      activeFigure: null,
+      activeImage: null,
+      activePlaceholder: null,
+      drag: null
+    };
+
+    function formatMetric(meters) {
+      return `${meters.toFixed(2)} m`;
+    }
+
+    function formatImperial(meters) {
+      const totalInches = meters / 0.0254;
+      const feet = Math.floor(totalInches / 12);
+      const inches = totalInches - feet * 12;
+      return `${feet}′ ${inches.toFixed(2)}″`;
+    }
+
+    function formatHeight(meters) {
+      return state.unit === "metric" ? formatMetric(meters) : formatImperial(meters);
+    }
+
+    function formatPosition(meters) {
+      if (state.unit === "metric") return `${meters.toFixed(2)} m`;
+      const totalInches = meters / 0.0254;
+      const feet = Math.floor(totalInches / 12);
+      const inches = totalInches - feet * 12;
+      return `${feet}′ ${inches.toFixed(2)}″`;
+    }
+
+    function formatAxis(meters) {
+      if (state.unit === "metric") {
+        const rounded = Number(meters.toFixed(1));
+        return `${rounded.toFixed(1)} m`;
+      }
+      return `${Math.round(meters / 0.3048)}′`;
+    }
+
+    function getPixelsPerMeter() {
+      const available = elements.viewport.clientWidth || window.innerWidth;
+      return Math.max(108, Math.min(180, available / (WORLD_WIDTH + 0.75)));
+    }
+
+    function svgElement(tag, attributes, className) {
+      const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+      if (className) node.setAttribute("class", className);
+      return node;
+    }
+
+    function buildGrid() {
+      state.ppm = getPixelsPerMeter();
+      const ppm = state.ppm;
+      const plotWidth = WORLD_WIDTH * ppm;
+      const plotHeight = WORLD_HEIGHT * ppm;
+      const canvasWidth = LEFT_MARGIN + plotWidth + RIGHT_MARGIN;
+      const canvasHeight = TOP_MARGIN + plotHeight + BOTTOM_MARGIN;
+
+      elements.canvas.style.width = `${canvasWidth}px`;
+      elements.canvas.style.height = `${canvasHeight}px`;
+      elements.svg.setAttribute("viewBox", `0 0 ${canvasWidth} ${canvasHeight}`);
+      elements.svg.setAttribute("width", canvasWidth);
+      elements.svg.setAttribute("height", canvasHeight);
+      elements.svg.replaceChildren();
+
+      const xStart = LEFT_MARGIN;
+      const xEnd = LEFT_MARGIN + plotWidth;
+      const yTop = TOP_MARGIN;
+      const yGround = TOP_MARGIN + plotHeight;
+
+      const minorStep = state.unit === "metric" ? 0.10 : 0.0762; // 10 cm or 3 inches
+      const majorStep = state.unit === "metric" ? 0.50 : 0.3048; // 50 cm or 1 foot
+
+      const minorCountX = Math.floor(WORLD_WIDTH / minorStep + 0.000001);
+      for (let i = 0; i <= minorCountX; i++) {
+        const meters = i * minorStep;
+        const x = xStart + meters * ppm;
+        const isMajor = Math.abs(meters / majorStep - Math.round(meters / majorStep)) < 0.0001;
+        elements.svg.appendChild(svgElement("line", {
+          x1: x, y1: yTop, x2: x, y2: yGround
+        }, isMajor ? "grid-major" : "grid-minor"));
+        if (isMajor) {
+          elements.svg.appendChild(svgElement("line", {
+            x1: x, y1: yGround, x2: x, y2: yGround + 6
+          }, "axis-tick"));
+          const label = svgElement("text", {
+            x, y: yGround + 21, "text-anchor": "middle"
+          }, "axis-label");
+          label.textContent = formatAxis(meters);
+          elements.svg.appendChild(label);
+        }
+      }
+
+      const minorCountY = Math.floor(WORLD_HEIGHT / minorStep + 0.000001);
+      for (let i = 0; i <= minorCountY; i++) {
+        const meters = i * minorStep;
+        const y = yGround - meters * ppm;
+        const isMajor = Math.abs(meters / majorStep - Math.round(meters / majorStep)) < 0.0001;
+        elements.svg.appendChild(svgElement("line", {
+          x1: xStart, y1: y, x2: xEnd, y2: y
+        }, isMajor ? "grid-major" : "grid-minor"));
+        if (isMajor) {
+          elements.svg.appendChild(svgElement("line", {
+            x1: xStart - 6, y1: y, x2: xStart, y2: y
+          }, "axis-tick"));
+          const label = svgElement("text", {
+            x: xStart - 10, y: y + 4, "text-anchor": "end"
+          }, "axis-label");
+          label.textContent = formatAxis(meters);
+          elements.svg.appendChild(label);
+        }
+      }
+
+      elements.svg.appendChild(svgElement("line", {
+        x1: xStart, y1: yTop, x2: xStart, y2: yGround
+      }, "axis-line"));
+      elements.svg.appendChild(svgElement("line", {
+        x1: xStart, y1: yGround, x2: xEnd, y2: yGround
+      }, "axis-line"));
+
+      const xTitle = svgElement("text", {
+        x: xEnd, y: canvasHeight - 5, "text-anchor": "end"
+      }, "axis-title");
+      xTitle.textContent = state.unit === "metric" ? "X · METERS" : "X · FEET";
+      elements.svg.appendChild(xTitle);
+
+      const yTitle = svgElement("text", {
+        x: 13, y: yTop + plotHeight / 2,
+        transform: `rotate(-90 13 ${yTop + plotHeight / 2})`,
+        "text-anchor": "middle"
+      }, "axis-title");
+      yTitle.textContent = state.unit === "metric" ? "Y · METERS" : "Y · FEET";
+      elements.svg.appendChild(yTitle);
+
+      renderAllFigures();
+    }
+
+    function makeFigure({ name, image, height, x, bottom = 0, active = false }) {
+      const figure = document.createElement("div");
+      figure.className = active ? "pony-marker active" : "pony-marker reference";
+      figure.setAttribute("aria-label", `${name}, ${formatHeight(height)} tall`);
+      figure.style.left = `${LEFT_MARGIN + x * state.ppm}px`;
+      figure.style.bottom = `${BOTTOM_MARGIN + bottom * state.ppm}px`;
+
+      const label = document.createElement("div");
+      label.className = "pony-name";
+      const nameText = document.createElement("span");
+      nameText.textContent = name;
+      const heightText = document.createElement("small");
+      heightText.textContent = formatHeight(height);
+      label.append(nameText, heightText);
+      figure.appendChild(label);
+
+      const img = document.createElement("img");
+      img.src = `silhouettes/${image}`;
+      img.alt = `${name} silhouette`;
+      img.draggable = false;
+      img.style.height = `${height * state.ppm}px`;
+      img.addEventListener("error", () => {
+        img.hidden = true;
+        placeholder.hidden = false;
+      }, { once: true });
+      figure.appendChild(img);
+
+      const placeholder = document.createElement("div");
+      placeholder.className = "missing-silhouette";
+      placeholder.textContent = `Add ${image}`;
+      placeholder.style.height = `${height * state.ppm}px`;
+      placeholder.hidden = true;
+      figure.appendChild(placeholder);
+
+      return { figure, img, placeholder };
+    }
+
+    function renderAllFigures() {
+      elements.sprites.replaceChildren();
+
+      const activeType = EDITABLE_TYPES[state.type];
+      const active = makeFigure({
+        name: `Your ${activeType.label}`,
+        image: activeType.image,
+        height: state.height,
+        x: state.x,
+        bottom: state.bottom,
+        active: true
+      });
+      elements.sprites.appendChild(active.figure);
+      state.activeFigure = active.figure;
+      state.activeImage = active.img;
+      state.activePlaceholder = active.placeholder;
+      attachDragHandlers(active.figure);
+
+      for (const reference of REFERENCES) {
+        const item = makeFigure({ ...reference, active: false });
+        elements.sprites.appendChild(item.figure);
+      }
+      updateOutputs();
+    }
+
+    function updateActiveFigure() {
+      if (!state.activeFigure) return;
+      const activeType = EDITABLE_TYPES[state.type];
+      state.activeFigure.style.left = `${LEFT_MARGIN + state.x * state.ppm}px`;
+      state.activeFigure.style.bottom = `${BOTTOM_MARGIN + state.bottom * state.ppm}px`;
+      state.activeFigure.setAttribute("aria-label", `Your ${activeType.label}, ${formatHeight(state.height)} tall`);
+      const label = state.activeFigure.querySelector(".pony-name");
+      label.children[0].textContent = `Your ${activeType.label}`;
+      label.children[1].textContent = formatHeight(state.height);
+      state.activeImage.style.height = `${state.height * state.ppm}px`;
+      state.activePlaceholder.style.height = `${state.height * state.ppm}px`;
+      updateOutputs();
+    }
+
+    function updateOutputs() {
+      elements.heightOutput.textContent = formatHeight(state.height);
+      elements.heightSlider.value = String(state.height);
+      elements.positionOutput.textContent = `Position: X ${formatPosition(state.x)}, Y ${formatPosition(state.bottom)}`;
+      elements.changelingNote.textContent = state.type === "changeling"
+        ? "Changelings have no preset height. The 1.50 m starting value is an editable comparison value, not a fixed changeling measurement. The reference silhouettes stay at their listed heights."
+        : "Drag the selected silhouette to change its X and Y position. Use the height slider to resize it. The six reference silhouettes stay at their listed heights.";
+    }
+
+    function getActiveHalfWidthMeters() {
+      const image = state.activeImage;
+      if (image && image.naturalWidth > 0 && image.naturalHeight > 0) {
+        return (state.height * (image.naturalWidth / image.naturalHeight)) / 2;
+      }
+      return 0.22;
+    }
+
+    function attachDragHandlers(figure) {
+      figure.addEventListener("pointerdown", (event) => {
+        if (event.button !== undefined && event.button !== 0) return;
+        event.preventDefault();
+        figure.setPointerCapture(event.pointerId);
+        state.drag = {
+          pointerId: event.pointerId,
+          startClientX: event.clientX,
+          startClientY: event.clientY,
+          startX: state.x,
+          startBottom: state.bottom
+        };
+      });
+
+      figure.addEventListener("pointermove", (event) => {
+        if (!state.drag || event.pointerId !== state.drag.pointerId) return;
+        const dx = (event.clientX - state.drag.startClientX) / state.ppm;
+        const dy = (event.clientY - state.drag.startClientY) / state.ppm;
+        const halfWidth = getActiveHalfWidthMeters();
+        const maxX = Math.max(halfWidth, WORLD_WIDTH - halfWidth);
+        state.x = Math.max(halfWidth, Math.min(maxX, state.drag.startX + dx));
+        state.bottom = Math.max(0, Math.min(WORLD_HEIGHT - state.height, state.drag.startBottom - dy));
+        updateActiveFigure();
+      });
+
+      const endDrag = (event) => {
+        if (state.drag && event.pointerId === state.drag.pointerId) state.drag = null;
+      };
+      figure.addEventListener("pointerup", endDrag);
+      figure.addEventListener("pointercancel", endDrag);
+      figure.addEventListener("lostpointercapture", endDrag);
+    }
+
+    function setUnit(unit) {
+      if (state.unit === unit) return;
+      state.unit = unit;
+      elements.metricButton.setAttribute("aria-pressed", String(unit === "metric"));
+      elements.imperialButton.setAttribute("aria-pressed", String(unit === "imperial"));
+      buildGrid();
+    }
+
+    elements.typeSwitch.addEventListener("click", (event) => {
+      const selectedButton = event.target.closest("button[data-type]");
+      if (!selectedButton) return;
+      const nextType = selectedButton.dataset.type;
+      if (!EDITABLE_TYPES[nextType] || nextType === state.type) return;
+      state.type = nextType;
+      for (const button of elements.typeSwitch.querySelectorAll("button[data-type]")) {
+        button.setAttribute("aria-pressed", String(button === selectedButton));
+      }
+      state.height = EDITABLE_TYPES[state.type].defaultHeight;
+      state.x = 0.70;
+      state.bottom = 0;
+      renderAllFigures();
+    });
+
+    elements.metricButton.addEventListener("click", () => setUnit("metric"));
+    elements.imperialButton.addEventListener("click", () => setUnit("imperial"));
+
+    elements.heightSlider.addEventListener("input", () => {
+      state.height = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, Number(elements.heightSlider.value)));
+      state.bottom = Math.min(state.bottom, WORLD_HEIGHT - state.height);
+      updateActiveFigure();
+    });
+
+    elements.resetHeight.addEventListener("click", () => {
+      state.height = EDITABLE_TYPES[state.type].defaultHeight;
+      state.bottom = Math.min(state.bottom, WORLD_HEIGHT - state.height);
+      updateActiveFigure();
+    });
+
+    elements.resetPosition.addEventListener("click", () => {
+      state.x = 0.70;
+      state.bottom = 0;
+      updateActiveFigure();
+    });
+
+    let resizeFrame = null;
+    window.addEventListener("resize", () => {
+      if (resizeFrame !== null) cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => {
+        resizeFrame = null;
+        buildGrid();
+      });
+    });
+
+    buildGrid();
+  </script>
+</body>
+</html>
