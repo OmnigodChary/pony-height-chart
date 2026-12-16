@@ -490,15 +490,15 @@
 
     // Fixed comparison figures. Their X positions are chart layout positions, not measurements of pony width.
     const REFERENCES = [
-      { name: "Twilight", image: "twilight.png", height: 1.5197985, x: 2.00 },
-      { name: "Stallion", image: "stallion.png", height: 1.6856396, x: 3.20 },
-      { name: "Luna", image: "luna.png", height: 1.97072773, x: 4.40 },
-      { name: "Celestia", image: "celestia.png", height: 2.27134721314, x: 5.60 },
-      { name: "Foal", image: "foal.png", height: 0.800146787, x: 6.80 },
-      { name: "Mare", image: "mare.png", height: 1.31400252, x: 8.00 }
+      { name: "Twilight", image: "twilight.png", height: 1.5197985, x: 2.20 },
+      { name: "Stallion", image: "stallion.png", height: 1.6856396, x: 4.40 },
+      { name: "Luna", image: "luna.png", height: 1.97072773, x: 6.60 },
+      { name: "Celestia", image: "celestia.png", height: 2.27134721314, x: 8.80 },
+      { name: "Foal", image: "foal.png", height: 0.800146787, x: 11.00 },
+      { name: "Mare", image: "mare.png", height: 1.31400252, x: 13.20 }
     ];
 
-    const WORLD_WIDTH = 9.10;
+    const WORLD_WIDTH = 15.00;
     const WORLD_HEIGHT = 3.20;
     const LEFT_MARGIN = 56;
     const RIGHT_MARGIN = 24;
@@ -527,7 +527,7 @@
       type: "changeling",
       unit: "metric",
       height: EDITABLE_TYPES.changeling.defaultHeight,
-      x: 0.70,
+      x: 1.00,
       bottom: 0,
       ppm: 120,
       activeFigure: null,
@@ -569,7 +569,7 @@
 
     function getPixelsPerMeter() {
       const available = elements.viewport.clientWidth || window.innerWidth;
-      return Math.max(108, Math.min(180, available / (WORLD_WIDTH + 0.75)));
+      return Math.max(58, Math.min(120, available / (WORLD_WIDTH + 0.75)));
     }
 
     function svgElement(tag, attributes, className) {
@@ -810,7 +810,7 @@
         button.setAttribute("aria-pressed", String(button === selectedButton));
       }
       state.height = EDITABLE_TYPES[state.type].defaultHeight;
-      state.x = 0.70;
+      state.x = 1.00;
       state.bottom = 0;
       renderAllFigures();
     });
@@ -831,7 +831,7 @@
     });
 
     elements.resetPosition.addEventListener("click", () => {
-      state.x = 0.70;
+      state.x = 1.00;
       state.bottom = 0;
       updateActiveFigure();
     });
